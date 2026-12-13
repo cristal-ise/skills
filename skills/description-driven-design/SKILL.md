@@ -3,7 +3,7 @@ name: description-driven-design
 description: >-
   Architect, implement, and refactor evolvable, runtime-reconfigurable, and
   fully traceable software systems using Description-Driven Design (DDS).
-  Use when building or evolving systems whose requirements, workflows,
+  Use when building or evolving systems whose requirements, lifecycles,
   schemas, or audit trails must change at runtime without redeployment or
   recompilation.
 ---
@@ -29,7 +29,7 @@ runtime instances.
 - **DDS** treats descriptions as **living first-class objects** in the same
   runtime environment as the data they describe. Applications run directly on
   top of the descriptions, enabling **deferred commitment** (changing a type's
-  design even after instances exist and are actively executing workflows).
+  design even after instances exist and are actively executing lifecycles).
 
 ### 1.2 Two-Dimensional Abstraction Model
 Every DDS combines two orthogonal abstractions:
@@ -39,7 +39,7 @@ Every DDS combines two orthogonal abstractions:
    - **L1 — Model Layer**: Descriptions that define the structure, schema, and
      lifecycle of L0 instances.
    - **L2 — Meta-Model Layer**: The modeling formalism defining what a
-     Description, Workflow, Activity, or Schema is.
+     Description, LifeCycle, Action, or Schema is.
    - **L3 — Meta-Meta-Model Layer**: The root self-hosting modeling level
      supporting interoperability and extensibility of the meta-model itself.
 2. **Horizontal (Descriptive Abstraction — `is-described-by`)**:
@@ -47,7 +47,7 @@ Every DDS combines two orthogonal abstractions:
      (`Meta-Data` / `Description`) at each vertical layer.
    - Captures **mesodata** (information emerging during design and system use)
      and allows descriptions and instances to **evolve independently and
-     asynchronously**, so multiple versions of a model or workflow can coexist
+     asynchronously**, so multiple versions of a model or lifecycle can coexist
      in production simultaneously.
 
 In practice, most day-to-day modeling and data work happens at L0 and L1;
@@ -91,8 +91,8 @@ Unlike systems that implement meta-models in a completely separate mechanism
 from their instances, a canonical DDS implements **both Descriptions (L1) and
 Instances (L0) using the exact same internal model**: the **`Item`** (Aggregate
 Root).
-- An **Item Description** is itself an `Item` whose workflow manages the
-  description's data and includes an instantiation activity that creates new
+- An **Item Description** is itself an `Item` whose lifecycle manages the
+  description's data and includes an instantiation action that creates new
   L0 `Items`.
 - Because descriptions and instances share one representation, they share the
   same versioning, persistence, querying, and replication mechanisms.
@@ -102,19 +102,21 @@ Root).
 | Primitive | Role / Classification | Responsibility |
 | --- | --- | --- |
 | **Item** | Aggregate Root | Primary unit of abstraction (data, process, role, or description). Enforces lifecycle invariants. |
-| **Workflow** | Entity | Directed graph of `Activities` enforcing valid execution order from creation to completion. |
-| **Activity** | Entity | Atomic execution step specifying required parameters, data schema, and responsible `Agent`. |
-| **Agent** | Entity | Human user or external computational process (via API) that executes `Activities`. |
-| **Event** | Domain Event | Immutable record of every `Activity` state transition; forms the provenance audit trail. |
+| **LifeCycle** | Entity | Directed graph of `Actions` enforcing valid execution order from creation to completion. |
+| **Action** | Entity | Atomic execution step specifying required parameters, data schema, and responsible `Agent`. |
+| **Agent** | Entity | Human user or external computational process (via API) that executes `Actions`. |
+| **Event** | Domain Event | Immutable record of every `Action` state transition; forms the provenance audit trail. |
 | **Outcome** | Value Object | Structured document (e.g., XML) produced by a completion `Event`, validated against a Schema (e.g., XML Schema / XSD). |
 | **Viewpoint** | Value Object | Pointer to a specific version of an `Item`'s `Outcome` (e.g., `latest` or a pinned description version). |
 | **Property** | Value Object | Name/value pair typing and labeling an `Item`, denormalized for fast querying. |
 | **Collection** | Aggregate | Structural grouping linking `Items` together via typed slots. |
 
+> Note: some systems (e.g., CRISTAL-iSE) call the LifeCycle `Workflow` and the Action `Activity`.
+
 ### 3.3 Bounded Contexts
 Partition the codebase into four explicit Bounded Contexts:
 1. **Meta-Context**: L1–L3 descriptions, meta-objects, and reified relationships.
-2. **Operational Context**: Workflow orchestration, Activity execution, Agents,
+2. **Operational Context**: LifeCycle orchestration, Action execution, Agents,
    and Outcomes.
 3. **Provenance Context**: Immutable Event logs, Viewpoints, and lineage
    graphs.
@@ -130,23 +132,23 @@ Isolate evolution along three independent axes so changes never require
 rewriting the whole system:
 - **Relationship** → Scope via **Collections**: Restructure domain links
   without modifying `Items`.
-- **Process** → Scope via **LifeCycles / Workflows**: Version workflows
+- **Process** → Scope via **LifeCycles**: Version lifecycles
   independently; allow in-flight `Items` to finish on older versions or migrate
   safely when validated.
 - **Data** → Scope via **Outcomes + Schemas**: Version data schemas alongside
-  the workflows that produce them so historical `Outcomes` remain valid.
+  the lifecycles that produce them so historical `Outcomes` remain valid.
 - **Agent/Role** → Scope via **role descriptions and agent assignments**: actors
   and permissions evolve independently of process and data.
 
 ### Rule 2: Strict Write-Control & State Transition Invariant
 The state of an `Item` **must only change** as a direct consequence of executing
-an `Activity` in its `Workflow`:
+an `Action` in its `LifeCycle`:
 $$f(S, A, \alpha) \rightarrow (S', E, O)$$
-Where $S$ is current state, $A$ is the executed Activity, $\alpha$ is the Agent,
+Where $S$ is current state, $A$ is the executed Action, $\alpha$ is the Agent,
 $S'$ is the target state, $E$ is the generated Event, and $O$ is the Outcome.
 - **Never** mutate `Item` state directly from a client or script bypassing an
-  `Activity`.
-- **Predefined Steps**: When workflow scripts must modify an `Item`'s
+  `Action`.
+- **Predefined Steps**: When lifecycle scripts must modify an `Item`'s
   `Properties`, `Collections`, or directory entries, invoke hard-coded,
   well-defined **Predefined Steps** so their presence in the Event history
   remains reliably interpretable.
@@ -158,7 +160,7 @@ $S'$ is the target state, $E$ is the generated Event, and $O$ is the Outcome.
   `Events`.
 - Publish changes as new versions and update `Viewpoints` to point to the
   active version.
-- Every `Event` must record: `Event ID`, `Activity Description ID & Version`,
+- Every `Event` must record: `Event ID`, `Action Description ID & Version`,
   `Transition`, `Outcome Schema ID & Version`, `Agent ID`, and `Timestamp`.
 
 ### Rule 4: Provenance & Interoperability
@@ -174,7 +176,7 @@ $S'$ is the target state, $E$ is the generated Event, and $O$ is the Outcome.
 
 When coding agents build or configure Description-Driven Systems, **pair a
 clean semantic model with a constrained Domain-Specific Language (DSL)** (such
-as Groovy-based item/workflow DSLs or typed internal DSLs):
+as Groovy-based item/lifecycle DSLs or typed internal DSLs):
 
 1. **Why DSLs Make Agents Reliable**:
    - General-purpose languages offer too many valid ways to express the same
@@ -183,7 +185,7 @@ as Groovy-based item/workflow DSLs or typed internal DSLs):
    - **The DSL is the enduring source of truth**, not the prompt. Generated
      DSL specifications remain human-readable, domain-aligned, and directly
      editable.
-2. **Two-Phase Agent Workflow**:
+2. **Two-Phase Agent Process**:
    - **Phase 1 — Co-Design the Semantic Model & DSL**: Iteratively discover
      domain abstractions and seams with the user. Keep the semantic model
      separate from the DSL builder, and enforce grammar via progressive
@@ -202,26 +204,26 @@ as Groovy-based item/workflow DSLs or typed internal DSLs):
 ### Step-by-Step Implementation Checklist
 1. **Identify Essential Domain `Items`**: Abstract business objects, processes,
    roles, and descriptions as `Items` with explicit lifecycles.
-2. **Separate Descriptions (L1) from Instances (L0)**: Store schemas, workflow
+2. **Separate Descriptions (L1) from Instances (L0)**: Store schemas, lifecycle
    graphs, and scripts as versioned Description `Items`.
 3. **Model Relationships Explicitly**: Use `Collections` and reified
    relationships (`Aggregation`, `Generalization`, `Describes`, `Dependency`)
    instead of hard-coded foreign keys or object pointers.
 4. **Enforce Lifecycle Write Control**: Route all state mutations through
-   `Activity` execution → `Event` emission → schema-validated `Outcome`
+   `Action` execution → `Event` emission → schema-validated `Outcome`
    storage.
 5. **Expose a Validated DSL**: Provide a constrained DSL (backed by a parser,
    type system, or schema validator) for defining and evolving `Item` types and
-   `Workflows` at runtime.
+   `LifeCycles` at runtime.
 6. **Verify Provenance**: Confirm that historical `Viewpoints` and `Events` can
    reconstruct any past state of both data and its governing description.
 
 ### Anti-Patterns to Avoid
-- **Hard-coding workflows or schemas in compiled application code** (forces
+- **Hard-coding lifecycles or schemas in compiled application code** (forces
   redeployment on requirement changes).
 - **Code-generation drift** (generating static code from models and losing
   synchronization at runtime).
-- **Direct state mutation** (bypassing `Activities` and `Events`, breaking
+- **Direct state mutation** (bypassing `Actions` and `Events`, breaking
   traceability).
 - **Destructive updates** (overwriting or deleting prior `Outcome` or
   `Description` versions).
