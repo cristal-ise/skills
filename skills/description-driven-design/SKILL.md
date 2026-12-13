@@ -2,10 +2,10 @@
 name: description-driven-design
 description: >-
   Architect, implement, and refactor evolvable, runtime-reconfigurable, and
-  fully traceable software systems using Description-Driven Design (DDD/DDS).
-  Use when building systems with evolving requirements, dynamic workflows,
-  versioned data schemas, audit/provenance trails, or constrained DSLs that
-  pair with coding agents.
+  fully traceable software systems using Description-Driven Design (DDS).
+  Use when building or evolving systems whose requirements, workflows,
+  schemas, or audit trails must change at runtime without redeployment or
+  recompilation.
 ---
 
 # Description-Driven Design (DDS)
@@ -50,6 +50,9 @@ Every DDS combines two orthogonal abstractions:
      asynchronously**, so multiple versions of a model or workflow can coexist
      in production simultaneously.
 
+In practice, most day-to-day modeling and data work happens at L0 and L1;
+L2 and L3 are the self-describing levels you rarely edit directly.
+
 ---
 
 ## 2. Four Pillars & Pattern Reification
@@ -81,7 +84,7 @@ A Description-Driven System rests on four architectural pillars:
 
 ---
 
-## 3. Canonical Domain Model (CRISTAL-iSE & DDD Alignment)
+## 3. Canonical Domain Model (Domain-Driven Design alignment)
 
 ### 3.1 Uniformity Principle: Everything Is an `Item`
 Unlike systems that implement meta-models in a completely separate mechanism
@@ -115,9 +118,8 @@ Partition the codebase into four explicit Bounded Contexts:
    and Outcomes.
 3. **Provenance Context**: Immutable Event logs, Viewpoints, and lineage
    graphs.
-4. **Infrastructure Context**: Core Kernel APIs, type-safe persistence (e.g.,
-   jOOQ/SQL), reactive messaging/REST (e.g., Vert.x), and in-memory metadata
-   lookup.
+4. **Infrastructure Context**: Core kernel APIs, type-safe persistence (e.g.,
+   SQL via an ORM), messaging/REST, and fast metadata lookup.
 
 ---
 
@@ -133,6 +135,8 @@ rewriting the whole system:
   safely when validated.
 - **Data** → Scope via **Outcomes + Schemas**: Version data schemas alongside
   the workflows that produce them so historical `Outcomes` remain valid.
+- **Agent/Role** → Scope via **role descriptions and agent assignments**: actors
+  and permissions evolve independently of process and data.
 
 ### Rule 2: Strict Write-Control & State Transition Invariant
 The state of an `Item` **must only change** as a direct consequence of executing
@@ -154,9 +158,8 @@ $S'$ is the target state, $E$ is the generated Event, and $O$ is the Outcome.
   `Events`.
 - Publish changes as new versions and update `Viewpoints` to point to the
   active version.
-- Every `Event` must record: `Event ID`, `Activity Name`, `Previous State`,
-  `Target State`, `Transition`, `Outcome Schema Name & Version`, `Agent Name`,
-  `Agent Role`, and `Timestamp`.
+- Every `Event` must record: `Event ID`, `Activity Description ID & Version`,
+  `Transition`, `Outcome Schema ID & Version`, `Agent ID`, and `Timestamp`.
 
 ### Rule 4: Provenance & Interoperability
 - Ensure every execution trail can answer the **7 W's** (*What, When, Who, How,
@@ -188,7 +191,7 @@ as Groovy-based item/workflow DSLs or typed internal DSLs):
      compile/validation time.
    - **Phase 2 — Generate-and-Check Loop**: Translate natural-language intent
      into the constrained DSL, run it against a **deterministic validator**
-     (compiler, type checker, XSD/JSON Schema validator, or Kernel DSL parser),
+     (compiler, type checker, XSD/JSON Schema validator, or DSL parser),
      and self-repair from domain-level error messages without human
      intervention.
 
@@ -214,14 +217,14 @@ as Groovy-based item/workflow DSLs or typed internal DSLs):
    reconstruct any past state of both data and its governing description.
 
 ### Anti-Patterns to Avoid
-- ❌ **Hard-coding workflows or schemas in compiled application code** (forces
+- **Hard-coding workflows or schemas in compiled application code** (forces
   redeployment on requirement changes).
-- ❌ **Code-generation drift** (generating static code from models and losing
+- **Code-generation drift** (generating static code from models and losing
   synchronization at runtime).
-- ❌ **Direct state mutation** (bypassing `Activities` and `Events`, breaking
+- **Direct state mutation** (bypassing `Activities` and `Events`, breaking
   traceability).
-- ❌ **Destructive updates** (overwriting or deleting prior `Outcome` or
+- **Destructive updates** (overwriting or deleting prior `Outcome` or
   `Description` versions).
-- ❌ **Unvalidated free-form configuration** (allowing agents to emit arbitrary
+- **Unvalidated free-form configuration** (allowing agents to emit arbitrary
   code or unvalidated configs without a constrained DSL and deterministic
   validator).
