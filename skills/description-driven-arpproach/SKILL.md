@@ -82,13 +82,16 @@ A DDA system rests on four architectural pillars:
 
 ---
 
-## 3. Canonical Domain Model (CRISTAL-iSE & Domain-Driven Design (DDD) Alignment)
+## 3. Canonical Domain Model (CRISTAL-iSE)
+
+DDD: See [the DDD alignment reference](references/ddd-alignment.md) when
+classifying primitives as aggregates, entities, or value objects; partitioning
+the codebase into bounded contexts; or defining ubiquitous language.
 
 ### 3.1 Uniformity Principle: Everything Is an `Item`
 Unlike systems that implement meta-models in a completely separate mechanism
 from their instances, a canonical DDA system implements **both Descriptions (L1)
-and Instances (L0) using the exact same internal model**: the **`Item`**
-(Domain-Driven Design (DDD) Aggregate Root).
+and Instances (L0) using the exact same internal model**: the **`Item`**.
 - An **Item Description** is itself an `Item` whose `LifeCycle` manages the
   description's data and includes an instantiation `Action` that creates new L0
   `Items`.
@@ -111,25 +114,25 @@ and Instances (L0) using the exact same internal model**: the **`Item`**
 >   *(Comment: CRISTAL-iSE uses **Workflow** and **Activity** for these
 >   concepts.)*
 
-| Primitive | Role / Classification | Responsibility |
-| --- | --- | --- |
-| **Item** | Aggregate Root | Primary unit of abstraction (data, process, agent, role, or description). Enforces `LifeCycle` invariants. |
-| **ItemAlias** | Value Object | User-defined (domain-defined), path-like name of an `Item` (e.g., `/users/kovax` or `/desc/Actions/DeliverOrder`). An `Item` may have one or more `ItemAliases`. |
-| **LifeCycle** | Entity | The top-level `CompositeAction` of an `Item`, enforcing valid execution order from creation to completion. |
-| **CompositeAction** | Entity | A directed graph composing `Actions` and/or nested `CompositeActions` into a reusable sub-process. The `Item`'s `LifeCycle` is its top-level `CompositeAction`. |
-| **Action** | Entity | Atomic execution step governed by a `StateMachine`, specifying required parameters, `Schema`, and authorized `Roles`/`Agents`. May be transactional or non-transactional. |
-| **StateMachine** | Entity / Description | Defines `Action` behavior, including the valid `States` and `Transitions` required to execute it. |
-| **Script** | Entity / Description | Versioned piece of logic stored as an `Outcome` conforming to a `Script` `Schema` (defining input parameters/types, output variable, imports, language, and script text). Executed during `Action` transitions or `LifeCycle` branching. |
-| **Query** | Entity / Description | Versioned backend query stored as an `Outcome` and associated with an `Action`, implemented in the database's supported query language and executed on the database server to return a structured `Outcome` (used to initialize an `Outcome` or run automatically like a `Script`). |
-| **Agent** | Actor / Entity Root | An `Item` that holds `Roles` and executes `Actions` (human user or external computational process via API). |
-| **Role** | Entity | Defines a list of `Permissions` assigned to `Agents` to govern what they can execute. |
-| **Permission** | Value Object | Authorization rule to execute an `Action` and its `Transition` within the context of an `Item` type. Uses 4 segments: `<itemType>:<actionName>:<transitionName>:<itemId>` (supports `*` wildcards and regex, e.g., `*:*:*:*` permits any action in the system). |
-| **Event** | Domain Event | Immutable record of every `Action` state transition; forms the provenance audit trail. |
-| **Outcome** | Value Object | Structured document (preferably **JSON**; *CRISTAL-iSE uses XML*) produced by a completion `Event`, validated against a `Schema`. |
-| **Schema** | Entity / Description | Defines the structure and validation constraints of an `Outcome` (preferably **JSON Schema**; *CRISTAL-iSE uses XML Schema / XSD*). |
-| **Viewpoint** | Value Object | Pointer to a specific version of an `Item`'s `Outcome` (e.g., `latest` or a pinned description version). |
-| **Property** | Value Object | Name/value pair typing and labeling an `Item`, denormalized for fast querying. |
-| **Collection** | Aggregate | Structural grouping linking `Items` together via typed slots. |
+| Primitive | Responsibility |
+| --- | --- |
+| **Item** | Primary unit of abstraction (data, process, agent, role, or description). Enforces `LifeCycle` invariants. |
+| **ItemAlias** | User-defined (domain-defined), path-like name of an `Item` (e.g., `/users/kovax` or `/desc/Actions/DeliverOrder`). An `Item` may have one or more `ItemAliases`. |
+| **LifeCycle** | The top-level `CompositeAction` of an `Item`, enforcing valid execution order from creation to completion. |
+| **CompositeAction** | A directed graph composing `Actions` and/or nested `CompositeActions` into a reusable sub-process. The `Item`'s `LifeCycle` is its top-level `CompositeAction`. |
+| **Action** | Atomic execution step governed by a `StateMachine`, specifying required parameters, `Schema`, and authorized `Roles`/`Agents`. May be transactional or non-transactional. |
+| **StateMachine** | Defines `Action` behavior, including the valid `States` and `Transitions` required to execute it. |
+| **Script** | Versioned piece of logic stored as an `Outcome` conforming to a `Script` `Schema` (defining input parameters/types, output variable, imports, language, and script text). Executed during `Action` transitions or `LifeCycle` branching. |
+| **Query** | Versioned backend query stored as an `Outcome` and associated with an `Action`, implemented in the database's supported query language and executed on the database server to return a structured `Outcome` (used to initialize an `Outcome` or run automatically like a `Script`). |
+| **Agent** | An `Item` that holds `Roles` and executes `Actions` (human user or external computational process via API). |
+| **Role** | Defines a list of `Permissions` assigned to `Agents` to govern what they can execute. |
+| **Permission** | Authorization rule to execute an `Action` and its `Transition` within the context of an `Item` type. Uses 4 segments: `<itemType>:<actionName>:<transitionName>:<itemId>` (supports `*` wildcards and regex, e.g., `*:*:*:*` permits any action in the system). |
+| **Event** | Immutable record of every `Action` state transition; forms the provenance audit trail. |
+| **Outcome** | Structured document (preferably **JSON**; *CRISTAL-iSE uses XML*) produced by a completion `Event`, validated against a `Schema`. |
+| **Schema** | Defines the structure and validation constraints of an `Outcome` (preferably **JSON Schema**; *CRISTAL-iSE uses XML Schema / XSD*). |
+| **Viewpoint** | Pointer to a specific version of an `Item`'s `Outcome` (e.g., `latest` or a pinned description version). |
+| **Property** | Name/value pair typing and labeling an `Item`, denormalized for fast querying. |
+| **Collection** | Structural grouping linking `Items` together via typed slots. |
 
 ### 3.3 Execution Semantics: StateMachines, Access Control, Scripts/Queries, Domain Addressing, Task-Based UI & Migration
 - **StateMachine-Driven Action Execution**: Every `Action` executes according
@@ -192,20 +195,6 @@ and Instances (L0) using the exact same internal model**: the **`Item`**
     backward-compatible `Schema` evolution, upscalers/downscalers, or
     `Viewpoint`-targeted transformations, and rebuild denormalized read models
     (`Properties` / `Queries`) by replaying `Events`.
-
-### 3.4 Bounded Contexts
-Partition the codebase into four explicit Domain-Driven Design (DDD) Bounded
-Contexts:
-1. **Meta-Context**: L1-L3 descriptions, `Schemas`, `StateMachines`,
-   `Scripts`, `Queries`, meta-objects, and reified relationships.
-2. **Operational Context**: `LifeCycle` orchestration (`CompositeActions` and
-   `Actions`), `Agents`, `Roles`, `Permissions`, `ItemAliases`, `Script`/`Query`
-   execution, command-oriented APIs, and `Outcomes`.
-3. **Provenance Context**: Immutable `Event` logs, `Viewpoints`, and lineage
-   graphs.
-4. **Infrastructure Context**: Core Kernel APIs, type-safe persistence (e.g.,
-   jOOQ/SQL), reactive messaging/REST (e.g., Vert.x), and in-memory metadata
-   lookup.
 
 ---
 
@@ -278,7 +267,7 @@ is the `Schema`-validated `Outcome`.
   to guess user intent. *(CRUD UIs remain practical only for simple
   administrative or reference datasets without complex lifecycle or audit
   requirements.)*
-- **Preserve Ubiquitous Language**: Surface domain `Action` and `Transition`
+- **Use domain verbs**: Surface domain `Action` and `Transition`
   verbs directly in UI controls and command API routes.
 - **Schema-Driven Task Forms**: Generate or validate task UI inputs directly
   from the `Action`'s `Schema` so front-end validation stays synchronized with
