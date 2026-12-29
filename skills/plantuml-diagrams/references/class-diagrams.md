@@ -16,5 +16,9 @@ Groovy gotcha: no modifier means public; only `@PackageScope` makes a member pac
 - **Per-package diagram**: the package's own classes at top level; each connected package as an interface stub — `interface "com.example.ast" as ast_pkg <<package>>` — with arrows following the real dependency direction.
 
 ## Layout
+Use these as default layout settings:
 
-- `set separator none` hides the field/method separator lines in class boxes.
+- `set separator none` disables automatic namespace or package grouping based on dots (.) in class names.
+- `skinparam classAttributeIconSize 0` replaces the default colored icons for visibility modifiers with standard UML text symbols.
+- `hide empty members` removes empty attribute and method compartments from class boxes.
+- `left to right direction` changes the overall flow of the diagram from vertical to horizontal.
