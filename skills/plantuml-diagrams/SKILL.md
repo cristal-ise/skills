@@ -5,6 +5,8 @@ description: PlantUML diagrams from source evidence — class diagrams and packa
 
 Draw every arrow from **evidence**: each dependency traces to an import, a signature, or a build file you actually read. Match the requested scope (see Diagram scopes below).
 
+Diagrams live in `docs/diagrams/`: write every generated `.puml` file there, creating the directory if missing.
+
 ## Steps
 
 1. **Map the dependencies.** Grep import statements per package, then read what each import is used for: public signature, private field, local variable, documented seam. Check build files for module-level dependencies. Groovy gotcha: no modifier means public; only `@PackageScope` makes a member package-private, so a "package-private" comment without the annotation is still public.
@@ -14,7 +16,7 @@ Draw every arrow from **evidence**: each dependency traces to an import, a signa
 3. **Apply the layout practices** below.
    Done when: direction is set, same-tier packages sit in `together` blocks, and dead skinparams are removed.
 4. **Verify every file.** Run `-checkonly`, then render to SVG in a temp directory outside the repo and grep the SVG for the expected package names and stereotypes.
-   Done when: every file passes `-checkonly` and its SVG contains the expected elements.
+   Done when: every file sits in `docs/diagrams/`, passes `-checkonly`, and its SVG contains the expected elements.
 
 ## Reference
 
